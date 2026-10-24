@@ -16,10 +16,10 @@ public class Authentication {
 
     public void start() {
         while (true) {
-            System.out.println("\n=== Movie Ticket System ===");
-            System.out.println("1. Register");
-            System.out.println("2. Log In");
-            System.out.println("3. Exit");
+            System.out.println("\n=== MOVIE TICKET SYSTEM ===");
+            System.out.println("[1] Register Account");
+            System.out.println("[2] Login");
+            System.out.println("[3] Exit");
             System.out.print("Choose an option: ");
 
             String choice = scanner.nextLine();
@@ -41,14 +41,36 @@ public class Authentication {
     }
 
     private void register() {
-        System.out.print("Enter username: ");
+        System.out.println("\n--- USER REGISTRATION ---");
+        System.out.print("Enter Username: ");
         String username = scanner.nextLine();
-        System.out.print("Enter password: ");
+        System.out.print("Enter Password: ");
         String password = scanner.nextLine();
-        System.out.print("Enter role (ADMIN, STAFF, CASHIER, CUSTOMER): ");
-        String role = scanner.nextLine();
 
-        userDao.registerUser(username, password, role);
+        System.out.println("\nSelect Role:");
+        System.out.println("[1] Admin");
+        System.out.println("[2] Staff (Cashier)");
+        System.out.println("[3] Customer");
+        System.out.print("Choose role: ");
+        String roleChoice = scanner.nextLine();
+
+        String role;
+        switch (roleChoice) {
+            case "1":
+                role = "ADMIN";
+                break;
+            case "2":
+                role = "STAFF (CASHIER)";
+                break;
+            case "3":
+                role = "CUSTOMER";
+                break;
+            default:
+                System.out.println("Invalid role choice. Defaulting to CUSTOMER.");
+                role = "CUSTOMER";
+        }
+
+        userDao.registerUser(username, password, role, "PENDING");
     }
 
     private void login() {
@@ -72,19 +94,15 @@ public class Authentication {
         System.out.println("Login successful! Welcome, " + user.username() + " (" + user.roles() + ")");
 
         String role = user.roles().toUpperCase();
-        switch (role) {
-            case "ADMIN":
-                System.out.println("-> Redirecting to Admin Dashboard...");
-                break;
-            case "STAFF":
-            case "CASHIER":
-                System.out.println("-> Redirecting to Staff/Cashier Dashboard...");
-                break;
-            case "CUSTOMER":
-                System.out.println("-> Redirecting to Customer Dashboard...");
-                break;
-            default:
-                System.out.println("-> No specific menu found for role: " + role);
+        if (role.contains("ADMIN")) {
+            AdminMenu adminMenu = new AdminMenu(userDao, scanner);
+            adminMenu.start(user);
+        } else if (role.contains("STAFF") || role.contains("CASHIER")) {
+            System.out.println("-> Redirecting to Staff/Cashier Dashboard...");
+        } else if (role.contains("CUSTOMER")) {
+            System.out.println("-> Redirecting to Customer Dashboard...");
+        } else {
+            System.out.println("-> No specific menu found for role: " + role);
         }
     }
 }
