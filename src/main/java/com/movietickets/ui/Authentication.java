@@ -1,5 +1,6 @@
 package com.movietickets.ui;
 
+import com.movietickets.dao.ActivityLogDao;
 import com.movietickets.dao.UserDao;
 import com.movietickets.model.User;
 
@@ -7,16 +8,20 @@ import java.util.Scanner;
 
 public class Authentication {
     private final UserDao userDao;
+    private final ActivityLogDao activityLogDao;
     private final Scanner scanner;
 
     public Authentication(UserDao userDao, Scanner scanner) {
         this.userDao = userDao;
+        this.activityLogDao = new ActivityLogDao();
         this.scanner = scanner;
     }
 
     public void start() {
         while (true) {
-            System.out.println("\n=== MOVIE TICKET SYSTEM ===");
+            System.out.println("\n==================================================");
+            System.out.println("               MOVIE TICKET SYSTEM                ");
+            System.out.println("==================================================");
             System.out.println("[1] Register Account");
             System.out.println("[2] Login");
             System.out.println("[3] Exit");
@@ -86,8 +91,9 @@ public class Authentication {
             return;
         }
 
+        // Strict pending check: prevent login if pending
         if ("PENDING".equalsIgnoreCase(user.status())) {
-            System.out.println("Your account is pending approval by an administrator.");
+            System.out.println("Access Denied: Your account is PENDING approval by an administrator.");
             return;
         }
 
@@ -104,5 +110,8 @@ public class Authentication {
         } else {
             System.out.println("-> No specific menu found for role: " + role);
         }
+
+        // Log logout event after user exits their session menu
+        activityLogDao.logAction(user.id(), "AUTHENTICATION", "User " + user.username() + " (ID: " + user.id() + ") logged out.");
     }
 }

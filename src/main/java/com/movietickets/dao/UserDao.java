@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class UserDao {
+    private final ActivityLogDao activityLogDao = new ActivityLogDao();
 
     public boolean registerUser(String username, String password, String roles, String status) {
         String sql = "INSERT INTO users(username, password, roles, status) VALUES(?, ?, ?, ?)";
@@ -41,13 +42,22 @@ public class UserDao {
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 if (rs.next()) {
-                    return new User(
+                    User user = new User(
                             rs.getInt("id"),
                             rs.getString("username"),
                             rs.getString("password"),
                             rs.getString("roles"),
                             rs.getString("status")
                     );
+
+                    // Block pending users from logging in
+                    if ("PENDING".equalsIgnoreCase(user.status())) {
+                        return user; // Returns user so Authentication can catch and deny login
+                    }
+
+                    // Log successful login
+                    activityLogDao.logAction(user.id(), "AUTHENTICATION", "User " + user.username() + " (ID: " + user.id() + ") logged in.");
+                    return user;
                 }
             }
         } catch (SQLException e) {
@@ -102,7 +112,7 @@ public class UserDao {
         return users;
     }
 
-    public boolean approveUser(int userId) {
+    public boolean approveUser(int adminId, int userId) {
         String sql = "UPDATE users SET status = 'APPROVED' WHERE id = ?;";
 
         try (Connection conn = DatabaseConnection.getConnection();
@@ -110,14 +120,17 @@ public class UserDao {
 
             pstmt.setInt(1, userId);
             int rowsAffected = pstmt.executeUpdate();
-            return rowsAffected > 0;
+            if (rowsAffected > 0) {
+                activityLogDao.logAction(adminId, "USER_APPROVED", "Admin [" + adminId + "] approved account for User ID " + userId);
+                return true;
+            }
         } catch (SQLException e) {
             System.err.println("Failed to approve user: " + e.getMessage());
-            return false;
         }
+        return false;
     }
 
-    public boolean updateUserRoleAndStatus(int userId, String newRole, String newStatus) {
+    public boolean updateUserRoleAndStatus(int adminId, int userId, String newRole, String newStatus) {
         String sql = "UPDATE users SET roles = ?, status = ? WHERE id = ?;";
 
         try (Connection conn = DatabaseConnection.getConnection();
@@ -128,10 +141,13 @@ public class UserDao {
             pstmt.setInt(3, userId);
 
             int rowsAffected = pstmt.executeUpdate();
-            return rowsAffected > 0;
+            if (rowsAffected > 0) {
+                activityLogDao.logAction(adminId, "USER_UPDATED", "Admin [" + adminId + "] changed role of User " + userId + " to " + newRole.toUpperCase());
+                return true;
+            }
         } catch (SQLException e) {
             System.err.println("Failed to update user role and status: " + e.getMessage());
-            return false;
         }
+        return false;
     }
 }
