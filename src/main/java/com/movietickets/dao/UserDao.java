@@ -20,7 +20,7 @@ public class UserDao {
             pstmt.setString(1, username);
             pstmt.setString(2, password);
             pstmt.setString(3, roles.toUpperCase());
-            pstmt.setString(4, status);
+            pstmt.setString(4, status.toUpperCase());
             pstmt.executeUpdate();
             System.out.println("Registration successful! Your account status is PENDING approval.");
             return true;
@@ -113,6 +113,24 @@ public class UserDao {
             return rowsAffected > 0;
         } catch (SQLException e) {
             System.err.println("Failed to approve user: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean updateUserRoleAndStatus(int userId, String newRole, String newStatus) {
+        String sql = "UPDATE users SET roles = ?, status = ? WHERE id = ?;";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, newRole.toUpperCase());
+            pstmt.setString(2, newStatus.toUpperCase());
+            pstmt.setInt(3, userId);
+
+            int rowsAffected = pstmt.executeUpdate();
+            return rowsAffected > 0;
+        } catch (SQLException e) {
+            System.err.println("Failed to update user role and status: " + e.getMessage());
             return false;
         }
     }

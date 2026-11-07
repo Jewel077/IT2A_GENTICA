@@ -60,7 +60,7 @@ public class Authentication {
                 role = "ADMIN";
                 break;
             case "2":
-                role = "STAFF (CASHIER)";
+                role = "STAFF";
                 break;
             case "3":
                 role = "CUSTOMER";

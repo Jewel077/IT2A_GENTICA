@@ -8,7 +8,6 @@ import java.sql.Statement;
 public class DatabaseInitializer {
 
     public static void initialize() {
-        // Users table without the 'name' column, matching your target schema
         String createUsersTable = """
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -69,15 +68,6 @@ public class DatabaseInitializer {
 
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement()) {
-
-            // If an older 'users' table exists with a 'name' column, drop and recreate it cleanly to remove the column
-            try {
-                stmt.execute("SELECT name FROM users LIMIT 1;");
-                // If the above query succeeds, check if it has 'name' or recreate table safely.
-                // To guarantee removal without losing other tables, we can check table info or drop if needed.
-            } catch (SQLException e) {
-                // Table might not exist yet
-            }
 
             stmt.execute(createUsersTable);
 
