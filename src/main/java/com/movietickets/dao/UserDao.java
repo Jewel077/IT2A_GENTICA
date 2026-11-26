@@ -150,4 +150,22 @@ public class UserDao {
         }
         return false;
     }
+
+    public boolean deleteUser(int adminId, int userId) {
+        String sql = "DELETE FROM users WHERE id = ?;";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setInt(1, userId);
+            int rowsAffected = pstmt.executeUpdate();
+            if (rowsAffected > 0) {
+                activityLogDao.logAction(adminId, "USER_DELETED", "Admin [" + adminId + "] deleted User ID " + userId);
+                return true;
+            }
+        } catch (SQLException e) {
+            System.err.println("Failed to delete user: " + e.getMessage());
+        }
+        return false;
+    }
 }

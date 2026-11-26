@@ -27,7 +27,7 @@ public class Authentication {
             System.out.println("[3] Exit");
             System.out.print("Choose an option: ");
 
-            String choice = scanner.nextLine();
+            String choice = scanner.nextLine().trim();
 
             switch (choice) {
                 case "1":
@@ -46,72 +46,83 @@ public class Authentication {
     }
 
     private void register() {
-        System.out.println("\n--- USER REGISTRATION ---");
+        System.out.println("\n--- ACCOUNT REGISTRATION ---");
         System.out.print("Enter Username: ");
-        String username = scanner.nextLine();
+        String username = scanner.nextLine().trim();
+        if (username.isEmpty()) {
+            System.out.println("Error: Username cannot be empty.");
+            return;
+        }
+
         System.out.print("Enter Password: ");
-        String password = scanner.nextLine();
+        String password = scanner.nextLine().trim();
+        if (password.isEmpty()) {
+            System.out.println("Error: Password cannot be empty.");
+            return;
+        }
 
-        System.out.println("\nSelect Role:");
-        System.out.println("[1] Admin");
-        System.out.println("[2] Staff (Cashier)");
-        System.out.println("[3] Customer");
-        System.out.print("Choose role: ");
-        String roleChoice = scanner.nextLine();
-
-        String role;
-        switch (roleChoice) {
-            case "1":
-                role = "ADMIN";
+        String role = "CUSTOMER";
+        while (true) {
+            System.out.println("\nSelect Account Role:");
+            System.out.println("[1] Customer");
+            System.out.println("[2] Staff (Cashier)");
+            System.out.println("[0] Cancel");
+            System.out.print("Choose role: ");
+            String roleChoice = scanner.nextLine().trim();
+            if (roleChoice.equals("0")) {
+                System.out.println("Registration cancelled.");
+                return;
+            } else if (roleChoice.equals("1")) {
+                role = "CUSTOMER";
                 break;
-            case "2":
+            } else if (roleChoice.equals("2")) {
                 role = "STAFF";
                 break;
-            case "3":
-                role = "CUSTOMER";
-                break;
-            default:
-                System.out.println("Invalid role choice. Defaulting to CUSTOMER.");
-                role = "CUSTOMER";
+            } else {
+                System.out.println("Invalid option. Please select 1, 2, or 0.");
+            }
         }
 
         userDao.registerUser(username, password, role, "PENDING");
     }
 
     private void login() {
-        System.out.print("Enter username: ");
-        String username = scanner.nextLine();
-        System.out.print("Enter password: ");
-        String password = scanner.nextLine();
+        System.out.println("\n--- LOGIN ---");
+        System.out.print("Username: ");
+        String username = scanner.nextLine().trim();
+        System.out.print("Password: ");
+        String password = scanner.nextLine().trim();
 
         User user = userDao.login(username, password);
-
         if (user == null) {
-            System.out.println("Login failed: Invalid credentials.");
+            System.out.println("Error: Invalid username or password.");
             return;
         }
 
-        // Strict pending check: prevent login if pending
         if ("PENDING".equalsIgnoreCase(user.status())) {
-            System.out.println("Access Denied: Your account is PENDING approval by an administrator.");
+            System.out.println("Access Denied: Your account is still PENDING admin approval.");
+            activityLogDao.logAction(user.id(), "LOGIN_BLOCKED", "Pending user " + user.username() + " attempted login.");
             return;
         }
 
-        System.out.println("Login successful! Welcome, " + user.username() + " (" + user.roles() + ")");
-
-        String role = user.roles().toUpperCase();
-        if (role.contains("ADMIN")) {
-            AdminMenu adminMenu = new AdminMenu(userDao, scanner);
-            adminMenu.start(user);
-        } else if (role.contains("STAFF") || role.contains("CASHIER")) {
-            System.out.println("-> Redirecting to Staff/Cashier Dashboard...");
-        } else if (role.contains("CUSTOMER")) {
-            System.out.println("-> Redirecting to Customer Dashboard...");
-        } else {
-            System.out.println("-> No specific menu found for role: " + role);
+        if (!"APPROVED".equalsIgnoreCase(user.status())) {
+            System.out.println("Access Denied: Account status is " + user.status() + ".");
+            return;
         }
 
-        // Log logout event after user exits their session menu
-        activityLogDao.logAction(user.id(), "AUTHENTICATION", "User " + user.username() + " (ID: " + user.id() + ") logged out.");
+        System.out.println("\nWelcome, " + user.username() + "!");
+
+        switch (user.roles().toUpperCase()) {
+            case "ADMIN":
+                new AdminMenu(userDao, scanner).start(user);
+                break;
+            case "STAFF":
+                new StaffMenu(scanner).start(user);
+                break;
+            case "CUSTOMER":
+            default:
+                new CustomerMenu(scanner).start(user);
+                break;
+        }
     }
 }
